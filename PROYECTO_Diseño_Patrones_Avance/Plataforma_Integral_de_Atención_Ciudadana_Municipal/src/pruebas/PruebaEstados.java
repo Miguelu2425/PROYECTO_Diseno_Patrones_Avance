@@ -80,6 +80,9 @@ public class PruebaEstados {
         verificar("Total de encuestas enviadas es exactamente 1", encuestasEnviadas.get() == 1);
 
         System.out.println("\n=== RESULTADO PRUEBA ESTADOS: " + ok + " OK, " + fallo + " FALLO ===");
+        if (fallo > 0) {
+            throw new AssertionError("PruebaEstados finalizo con " + fallo + " fallos.");
+        }
     }
 
     private static void verificar(String descripcion, boolean condicion) {

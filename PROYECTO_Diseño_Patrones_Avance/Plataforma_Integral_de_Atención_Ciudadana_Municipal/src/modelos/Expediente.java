@@ -1,10 +1,10 @@
-package patrones.creacionales.builder;
+package modelos;
 
 /**
- * Patrón Builder (Creacional):
- * Representa un expediente administrativo municipal construido paso a paso.
+ * Entidad de dominio que implementa el Patrón Builder (Creacional):
+ * Representa un expediente administrativo municipal inmutable construido paso a paso.
  * GRASP: Experto en Información - conoce y mantiene todos los datos intrínsecos del expediente.
- * SOLID: S (Responsabilidad Única) - encapsula el estado inmutable de un trámite ciudadano.
+ * SOLID: S (Responsabilidad Única) - encapsula el estado inmutable sin lógica de E/S ni consola.
  */
 public class Expediente {
 
@@ -58,8 +58,29 @@ public class Expediente {
     }
 
     /**
+     * Genera una representación textual resumida del expediente para trazas o bitácora.
+     *
+     * @return resumen legible del expediente
+     */
+    public String resumenTexto() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Expediente: ").append(codigo).append(" | Estado: ").append(estado);
+        if (tipoDocumento != null) {
+            sb.append(" | Tipo: ").append(tipoDocumento);
+        }
+        if (dni != null) {
+            sb.append(" | DNI: ").append(dni);
+        }
+        if (nombreCiudadano != null) {
+            sb.append(" | Ciudadano: ").append(nombreCiudadano);
+        }
+        return sb.toString();
+    }
+
+    /**
      * Patrón Builder / GRASP: Creador:
-     * Constructor estático interno encargado de ensamblar progresivamente la entidad Expediente.
+     * Constructor estático interno encargado de ensamblar progresivamente la entidad Expediente
+     * validando sus invariantes mínimos antes de instanciarla.
      */
     public static class ExpedienteBuilder {
 
@@ -106,26 +127,20 @@ public class Expediente {
             return this;
         }
 
+        /**
+         * Valida los atributos obligatorios mínimos y construye un Expediente inmutable.
+         *
+         * @return instancia construida de Expediente
+         * @throws IllegalStateException si falta código o estado válido
+         */
         public Expediente build() {
+            if (codigo == null || codigo.trim().isEmpty()) {
+                throw new IllegalStateException("El codigo del expediente es obligatorio.");
+            }
+            if (estado == null || estado.trim().isEmpty()) {
+                throw new IllegalStateException("El estado del expediente es obligatorio.");
+            }
             return new Expediente(this);
         }
-    }
-
-    /**
-     * Producto Builder: muestra la informacion del expediente construido.
-     */
-    public void mostrarDetalle() {
-        StringBuilder sb = new StringBuilder();
-        sb.append("Expediente: ").append(codigo).append(" | Estado: ").append(estado);
-        if (tipoDocumento != null) {
-            sb.append(" | Tipo: ").append(tipoDocumento);
-        }
-        if (dni != null) {
-            sb.append(" | DNI: ").append(dni);
-        }
-        if (nombreCiudadano != null) {
-            sb.append(" | Ciudadano: ").append(nombreCiudadano);
-        }
-        System.out.println(sb.toString());
     }
 }

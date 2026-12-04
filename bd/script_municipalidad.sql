@@ -110,6 +110,9 @@ BEGIN
     DECLARE @id_expediente   INT;
     DECLARE @secuencia       INT;
 
+    DECLARE @anio_actual     VARCHAR(4);
+    DECLARE @prefijo         VARCHAR(10);
+
     BEGIN TRY
         BEGIN TRAN;
 
@@ -134,13 +137,19 @@ BEGIN
         IF @id_tipo_tramite IS NULL
             RAISERROR('Tipo de tramite no encontrado: %s', 16, 1, @tipo_tramite);
 
-        -- Calcular secuencia con bloqueo para evitar duplicados
-        -- Formato: EXP-<anio>-<seq 4 digitos>  ej. EXP-2026-0001
-        SELECT @secuencia = COUNT(*) + 1
-        FROM Expediente WITH (UPDLOCK, HOLDLOCK);
+        -- Calcular secuencia con bloqueo usando el maximo correlativo del anio (evita colisiones tras DELETE)
+        -- Formato: EXP-<anio>-<seq minimo 4 digitos>  ej. EXP-2026-0001
+        SET @anio_actual = CAST(YEAR(GETDATE()) AS VARCHAR(4));
+        SET @prefijo     = 'EXP-' + @anio_actual + '-';
 
-        SET @codigo = 'EXP-' + CAST(YEAR(GETDATE()) AS VARCHAR(4))
-                    + '-' + RIGHT('0000' + CAST(@secuencia AS VARCHAR(4)), 4);
+        SELECT @secuencia = ISNULL(MAX(TRY_CAST(SUBSTRING(codigo, LEN(@prefijo) + 1, 10) AS INT)), 0) + 1
+        FROM Expediente WITH (UPDLOCK, HOLDLOCK)
+        WHERE codigo LIKE @prefijo + '%';
+
+        SET @codigo = @prefijo + CASE
+            WHEN @secuencia < 10000 THEN RIGHT('0000' + CAST(@secuencia AS VARCHAR(10)), 4)
+            ELSE CAST(@secuencia AS VARCHAR(10))
+        END;
 
         -- Insertar expediente en estado inicial 'En Revision'
         INSERT INTO Expediente (codigo, id_ciudadano, id_tipo_tramite, estado)

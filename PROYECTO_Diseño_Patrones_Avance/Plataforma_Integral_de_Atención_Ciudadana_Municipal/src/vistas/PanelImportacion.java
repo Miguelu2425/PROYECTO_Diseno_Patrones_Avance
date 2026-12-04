@@ -1,8 +1,9 @@
 package vistas;
 
-import controladores.AtencionController;
-import patrones.creacionales.builder.Expediente;
-import patrones.estructurales.facade.ResultadoImportacion;
+import controladores.ControladorBitacora;
+import controladores.ControladorImportacion;
+import modelos.Expediente;
+import modelos.ResultadoImportacion;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -30,13 +31,16 @@ import java.util.concurrent.ExecutionException;
 
 /**
  * Vista Swing: panel para importar quejas del sistema antiguo.
- * Orquesta los patrones Adapter, Composite, Proxy, Command y Observer a través de AtencionController.
- * GRASP Alta Cohesión: diseño visual responsivo usando EstiloVista.
+ * SOLID (ISP): depende exclusivamente de {@link ControladorImportacion} y {@link ControladorBitacora}.
  */
 public class PanelImportacion extends JPanel {
 
-    private final AtencionController controlador;
-    private final Runnable alImportar;
+    private static final long serialVersionUID = 1L;
+    private static final Color COLOR_PRIMARIO = new Color(0, 74, 173);
+
+    private final transient ControladorImportacion controlador;
+    private final transient ControladorBitacora bitacora;
+    private final transient Runnable alImportar;
 
     private final JButton btnImportar = new JButton("Importar quejas antiguas");
     private final JLabel lblResumen = new JLabel("Importadas: 0 | Rechazadas: 0");
@@ -46,10 +50,11 @@ public class PanelImportacion extends JPanel {
 
     private boolean yaImportoEnSesion = false;
 
-    private static final Color COLOR_PRIMARIO = new Color(0, 74, 173); // #004AAD
-
-    public PanelImportacion(AtencionController controlador, Runnable alImportar) {
+    public PanelImportacion(ControladorImportacion controlador,
+                            ControladorBitacora bitacora,
+                            Runnable alImportar) {
         this.controlador = controlador;
+        this.bitacora = bitacora;
         this.alImportar = alImportar;
 
         setLayout(new BorderLayout(12, 12));

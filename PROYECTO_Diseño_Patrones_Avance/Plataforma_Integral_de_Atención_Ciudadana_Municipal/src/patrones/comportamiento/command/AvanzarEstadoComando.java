@@ -1,135 +1,122 @@
 package patrones.comportamiento.command;
 
+import modelos.BitacoraPlataforma;
+import modelos.CambioEstado;
+import modelos.Expediente;
 import patrones.comportamiento.memento.HistorialMementos;
+import patrones.comportamiento.memento.InstantaneaEstado;
 import patrones.comportamiento.memento.MementoSeguimiento;
-import patrones.comportamiento.observer.CambioEstado;
-import patrones.comportamiento.observer.ObservadorTramite;
+import patrones.comportamiento.observer.PublicadorEventosTramite;
 import patrones.comportamiento.state.SeguimientoTramite;
-import patrones.creacionales.builder.Expediente;
-import repositorios.TramiteRepositorio;
-
-import java.util.ArrayList;
-import java.util.List;
+import repositorios.TramiteEscrituraRepositorio;
+import repositorios.TramiteLecturaRepositorio;
 
 /**
- * Patrón Command y Memento: encapsula la acción de avanzar el estado de un trámite.
- * Antes de avanzar, captura una instantánea inmutable (Memento) y la registra
- * en el Caretaker (HistorialMementos). Al deshacer, recupera el Memento,
- * valida el estado actual en el repositorio y revierte el cambio notificando
- * a los observadores con la bandera de reversión activa.
+ * Patrón Command y Memento: encapsula el avance de estado de un expediente
+ * y su reversión segura preservando la consistencia del Caretaker ante fallos.
+ * SOLID (ISP): depende únicamente de los contratos de lectura y escritura requeridos.
  */
-public class AvanzarEstadoComando implements Comando {
+public class AvanzarEstadoComando implements ComandoReversible {
 
-    private final TramiteRepositorio repositorio;
+    private final TramiteLecturaRepositorio lecturaRepositorio;
+    private final TramiteEscrituraRepositorio escrituraRepositorio;
     private final String codigo;
     private final HistorialMementos historialMementos;
-    private final List<ObservadorTramite> observadores = new ArrayList<>();
+    private final PublicadorEventosTramite publicador;
+    private final BitacoraPlataforma bitacora;
 
     private boolean huboCambio = false;
     private String estadoAnterior;
     private String estadoNuevo;
     private Expediente expedienteActualizado;
 
-    /**
-     * Patrón Command: constructor para avanzar el estado de un expediente.
-     *
-     * @param repositorio       repositorio de persistencia
-     * @param codigo            código único del expediente
-     * @param historialMementos administrador de instantáneas Memento
-     * @param observadores      lista de observadores suscritos
-     */
-    public AvanzarEstadoComando(TramiteRepositorio repositorio,
+    public AvanzarEstadoComando(TramiteLecturaRepositorio lecturaRepositorio,
+                                TramiteEscrituraRepositorio escrituraRepositorio,
                                 String codigo,
                                 HistorialMementos historialMementos,
-                                List<ObservadorTramite> observadores) {
-        this.repositorio = repositorio;
+                                PublicadorEventosTramite publicador,
+                                BitacoraPlataforma bitacora) {
+        this.lecturaRepositorio = lecturaRepositorio;
+        this.escrituraRepositorio = escrituraRepositorio;
         this.codigo = codigo;
         this.historialMementos = historialMementos;
-        if (observadores != null) {
-            this.observadores.addAll(observadores);
-        }
+        this.publicador = publicador;
+        this.bitacora = bitacora;
     }
 
-    /**
-     * Patrón Command: ejecuta el avance de estado coordinando State, Memento y Observer.
-     * Si el trámite ya está en estado final, no realiza cambios ni permite deshacer.
-     */
     @Override
     public void ejecutar() {
-        Expediente expediente = repositorio.buscarPorCodigo(codigo);
-        SeguimientoTramite seguimiento = new SeguimientoTramite(expediente);
-        for (ObservadorTramite obs : observadores) {
-            seguimiento.agregarObservador(obs);
-        }
+        Expediente expediente = lecturaRepositorio.buscarPorCodigo(codigo);
+        SeguimientoTramite seguimiento = new SeguimientoTramite(expediente, publicador, bitacora);
 
         if (seguimiento.getEstado().esFinal()) {
-            seguimiento.avanzar(); // Imprime mensaje de estado final
+            seguimiento.avanzar();
             this.huboCambio = false;
             this.expedienteActualizado = expediente;
             return;
         }
 
-        // 1. Patron Memento: capturar instantanea antes de la modificacion
         MementoSeguimiento memento = seguimiento.guardar();
         historialMementos.guardar(memento);
 
         this.estadoAnterior = seguimiento.getEstado().getNombre();
         this.estadoNuevo = seguimiento.proximoEstado().getNombre();
 
-        // 2. Persistir en el repositorio
-        this.expedienteActualizado = repositorio.cambiarEstado(codigo, estadoNuevo);
-
-        // 3. Patron State y Observer: avanzar en memoria y notificar avance
+        this.expedienteActualizado = escrituraRepositorio.cambiarEstado(codigo, estadoNuevo);
         seguimiento.avanzar();
         this.huboCambio = true;
     }
 
-    /**
-     * Patrón Command: deshace el avance de estado restaurando el Memento previo.
-     */
     @Override
     public void deshacer() {
         if (!huboCambio) {
             return;
         }
 
-        // 1. Recuperar memento previo del Caretaker
-        MementoSeguimiento memento = historialMementos.recuperar(codigo);
-        if (memento == null) {
+        InstantaneaEstado instantanea = historialMementos.recuperar(codigo);
+        if (!(instantanea instanceof MementoSeguimiento)) {
             throw new IllegalStateException("No hay instantanea para deshacer el avance de: " + codigo);
         }
+        MementoSeguimiento memento = (MementoSeguimiento) instantanea;
 
-        // 2. Validar que el estado actual en el repositorio coincida con el que avanzamos
-        Expediente actual = repositorio.buscarPorCodigo(codigo);
-        if (!actual.getEstado().equals(this.estadoNuevo)) {
-            historialMementos.guardar(memento); // Retornar a la pila
-            throw new IllegalStateException("El estado actual (" + actual.getEstado()
-                    + ") no coincide con el estado esperado para revertir (" + estadoNuevo + ")");
+        Expediente actual;
+        String estadoRestaurado;
+        try {
+            actual = lecturaRepositorio.buscarPorCodigo(codigo);
+            if (!actual.getEstado().equals(this.estadoNuevo)) {
+                throw new IllegalStateException("El estado actual (" + actual.getEstado()
+                        + ") no coincide con el estado esperado para revertir (" + estadoNuevo + ")");
+            }
+
+            SeguimientoTramite seguimiento = new SeguimientoTramite(actual, publicador, bitacora);
+            seguimiento.restaurar(memento);
+            estadoRestaurado = seguimiento.getEstado().getNombre();
+
+            this.expedienteActualizado = escrituraRepositorio.cambiarEstado(codigo, estadoRestaurado);
+        } catch (RuntimeException ex) {
+            historialMementos.guardar(memento);
+            throw ex;
         }
 
-        // 3. Revertir persistencia en el repositorio
-        this.expedienteActualizado = repositorio.cambiarEstado(codigo, memento.getNombreEstado());
-
-        // 4. Patron Memento: restaurar estado en SeguimientoTramite
-        SeguimientoTramite seguimiento = new SeguimientoTramite(actual);
-        seguimiento.restaurar(memento);
-
-        // 5. Patron Observer: notificar la reversion
         CambioEstado cambioReversion = new CambioEstado(
                 codigo,
                 this.estadoNuevo,
-                memento.getNombreEstado(),
+                estadoRestaurado,
                 actual.getNombreCiudadano(),
                 actual.getCorreo(),
                 actual.getTipoDocumento(),
-                true // esReversion = true
+                true
         );
-        notificarObservadores(cambioReversion);
+        if (publicador != null) {
+            publicador.notificar(cambioReversion);
+        }
     }
 
-    /**
-     * Patrón Command: descripción del avance de estado.
-     */
+    @Override
+    public boolean esDeshacible() {
+        return huboCambio;
+    }
+
     @Override
     public String getDescripcion() {
         if (estadoAnterior != null && estadoNuevo != null) {
@@ -138,32 +125,7 @@ public class AvanzarEstadoComando implements Comando {
         return "Avanzar tramite " + codigo;
     }
 
-    /**
-     * Indica si la ejecución produjo una transición de estado real.
-     *
-     * @return true si el estado cambió; false si ya era final
-     */
-    public boolean isHuboCambio() {
-        return huboCambio;
-    }
-
-    /**
-     * Obtiene el expediente resultante tras ejecutar o deshacer.
-     *
-     * @return expediente actualizado
-     */
     public Expediente getExpedienteActualizado() {
         return expedienteActualizado;
     }
-
-    private void notificarObservadores(CambioEstado cambio) {
-        for (ObservadorTramite o : observadores) {
-            try {
-                o.actualizar(cambio);
-            } catch (Exception ex) {
-                System.err.println("Advertencia: observador fallo: " + ex.getMessage());
-            }
-        }
-    }
 }
-

@@ -1,76 +1,57 @@
 package patrones.comportamiento.state;
 
+import modelos.BitacoraPlataforma;
+import modelos.CambioEstado;
+import modelos.Expediente;
 import patrones.comportamiento.memento.MementoSeguimiento;
-import patrones.comportamiento.observer.CambioEstado;
 import patrones.comportamiento.observer.ObservadorTramite;
-import patrones.creacionales.builder.Expediente;
-
-import java.util.ArrayList;
-import java.util.List;
+import patrones.comportamiento.observer.PublicadorEventosTramite;
 
 /**
- * Patrón State (Contexto), Patrón Observer (Sujeto) y Patrón Memento (Originator):
- * Administra el estado actual del expediente, coordina la notificación a observadores
- * y genera/restaura instantáneas de su estado interno.
- * GRASP: Experto en Información - conoce el expediente, su estado vigente y las reglas de avance.
- * SOLID: S (Responsabilidad Única) - centraliza el control del ciclo de vida del trámite.
+ * Patrón State (Contexto) y Patrón Memento (Originator):
+ * Administra el estado actual del expediente, calcula sus transiciones y genera/restaura
+ * instantáneas Memento. Delega la difusión de eventos en {@link PublicadorEventosTramite}.
+ * GRASP: Experto en Información.
  */
 public class SeguimientoTramite {
 
     private final Expediente expediente;
     private EstadoTramite estado;
-    private final List<ObservadorTramite> observadores = new ArrayList<>();
+    private final PublicadorEventosTramite publicador;
+    private final BitacoraPlataforma bitacora;
 
-    /**
-     * Patron State: inicializa el seguimiento con el estado del expediente provisto.
-     *
-     * @param expediente expediente a seguir
-     */
     public SeguimientoTramite(Expediente expediente) {
-        this.expediente = expediente;
-        this.estado = EstadosTramite.desdeNombre(expediente.getEstado());
+        this(expediente, null, null);
     }
 
-    /**
-     * Patron State: devuelve el estado actual.
-     *
-     * @return estado actual
-     */
+    public SeguimientoTramite(Expediente expediente,
+                              PublicadorEventosTramite publicador,
+                              BitacoraPlataforma bitacora) {
+        this.expediente = expediente;
+        this.estado = EstadosTramite.desdeNombre(expediente.getEstado());
+        this.bitacora = bitacora;
+        this.publicador = publicador != null ? publicador : new PublicadorEventosTramite(bitacora);
+    }
+
     public EstadoTramite getEstado() {
         return estado;
     }
 
     /**
-     * Patron State: devuelve el expediente asociado.
-     *
-     * @return expediente
-     */
-    public Expediente getExpediente() {
-        return expediente;
-    }
-
-    /**
-     * Patron Memento: crea una instantanea inmutable del estado actual.
-     *
-     * @return memento con el estado y codigo actuales
+     * Patron Memento: crea una instantánea inmutable del estado actual.
      */
     public MementoSeguimiento guardar() {
         MementoSeguimiento memento = new MementoSeguimiento(
                 expediente.getCodigo(),
                 estado.getNombre()
         );
-        System.out.println("[Memento] Instantanea guardada: " + expediente.getCodigo()
+        registrarTraza("[Memento] Instantanea guardada: " + expediente.getCodigo()
                 + " estado=" + estado.getNombre());
         return memento;
     }
 
     /**
-     * Patron Memento: restaura el estado interno a partir de una instantanea
-     * sin notificar a los observadores (la coordinacion de la notificacion
-     * corresponde al comando que ejecuta la reversion).
-     *
-     * @param m instantanea a restaurar
-     * @throws IllegalArgumentException si el memento es nulo o no pertenece al expediente
+     * Patron Memento: restaura el estado interno a partir de una instantánea validada.
      */
     public void restaurar(MementoSeguimiento m) {
         if (m == null) {
@@ -81,41 +62,26 @@ public class SeguimientoTramite {
                     + m.getCodigo() + ", no a " + expediente.getCodigo());
         }
         this.estado = EstadosTramite.desdeNombre(m.getNombreEstado());
-        System.out.println("[Memento] Estado restaurado: " + expediente.getCodigo()
+        registrarTraza("[Memento] Estado restaurado: " + expediente.getCodigo()
                 + " estado=" + estado.getNombre());
     }
 
-    /**
-     * Patron State: consulta el siguiente estado sin modificar el estado actual.
-     *
-     * @return siguiente estado segun el patron State
-     */
     public EstadoTramite proximoEstado() {
         return estado.siguiente();
     }
 
-    /**
-     * Patron Observer: registra un observador interesado en cambios de estado.
-     *
-     * @param o observador a agregar
-     */
     public void agregarObservador(ObservadorTramite o) {
-        if (o != null) {
-            observadores.add(o);
-        }
+        publicador.agregarObservador(o);
     }
 
     /**
-     * Patron State y Observer:
-     * Si el estado es final, imprime el aviso y retorna false.
-     * Si no, cambia al siguiente estado, notifica a todos los observadores y retorna true.
-     * Captura cualquier excepcion en un observador para asegurar que los demas se notifiquen.
+     * Patron State: avanza al siguiente estado polimórficamente y notifica el cambio.
      *
-     * @return true si la transicion ocurrio; false si el tramite ya estaba Cerrado
+     * @return true si ocurrió transición; false si ya estaba en estado terminal
      */
     public boolean avanzar() {
         if (estado.esFinal()) {
-            System.out.println("Mensaje: el tramite " + expediente.getCodigo() + " ya esta Cerrado");
+            registrarTraza("Mensaje: el tramite " + expediente.getCodigo() + " ya esta Cerrado");
             return false;
         }
 
@@ -130,14 +96,13 @@ public class SeguimientoTramite {
                 expediente.getCorreo(),
                 expediente.getTipoDocumento()
         );
-
-        for (ObservadorTramite o : observadores) {
-            try {
-                o.actualizar(cambio);
-            } catch (Exception ex) {
-                System.err.println("Advertencia: observador fallo: " + ex.getMessage());
-            }
-        }
+        publicador.notificar(cambio);
         return true;
+    }
+
+    private void registrarTraza(String mensaje) {
+        if (bitacora != null) {
+            bitacora.publicar(mensaje);
+        }
     }
 }

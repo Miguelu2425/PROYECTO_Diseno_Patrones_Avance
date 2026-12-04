@@ -1,6 +1,7 @@
 package vistas;
 
-import controladores.AtencionController;
+import controladores.ControladorBitacora;
+import controladores.ControladorHistorial;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
@@ -25,15 +26,17 @@ import java.awt.Insets;
 import java.util.List;
 
 /**
- * Vista Swing: panel para visualizar la pila de historial de comandos ejecutados
- * y permitir deshacer la última acción mediante los patrones Command y Memento.
- * GRASP Alta Cohesión: se encarga exclusivamente del monitoreo y reversión del historial.
- * MVC: se comunica únicamente con AtencionController.
- * Adaptación visual: utiliza EstiloVista para tipografías unificadas y prevención de truncamientos.
+ * Vista Swing: panel para visualizar el historial de comandos ejecutados y revertir.
+ * SOLID (ISP): depende exclusivamente de {@link ControladorHistorial} y {@link ControladorBitacora}.
  */
 public class PanelHistorialAcciones extends JPanel {
 
-    private final AtencionController controlador;
+    private static final long serialVersionUID = 1L;
+    private static final Color COLOR_PRIMARIO = new Color(0, 74, 173);
+    private static final Color COLOR_DESHACER = new Color(180, 40, 40);
+
+    private final transient ControladorHistorial controlador;
+    private final transient ControladorBitacora bitacora;
 
     private final DefaultListModel<String> modeloLista = new DefaultListModel<>();
     private final JList<String> listaHistorial = new JList<>(modeloLista);
@@ -43,11 +46,9 @@ public class PanelHistorialAcciones extends JPanel {
     private final JButton btnDeshacer = new JButton("Deshacer última acción");
     private final JLabel lblUltimaAccion = new JLabel("Sin acciones para deshacer");
 
-    private static final Color COLOR_PRIMARIO = new Color(0, 74, 173); // #004AAD
-    private static final Color COLOR_DESHACER = new Color(180, 40, 40); // Rojo suave para reversión
-
-    public PanelHistorialAcciones(AtencionController controlador) {
+    public PanelHistorialAcciones(ControladorHistorial controlador, ControladorBitacora bitacora) {
         this.controlador = controlador;
+        this.bitacora = bitacora;
 
         setLayout(new BorderLayout(12, 12));
         setBackground(new Color(245, 248, 253));

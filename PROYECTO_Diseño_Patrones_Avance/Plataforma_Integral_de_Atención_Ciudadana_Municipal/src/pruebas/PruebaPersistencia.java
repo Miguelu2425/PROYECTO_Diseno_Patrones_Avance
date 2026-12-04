@@ -61,6 +61,9 @@ public class PruebaPersistencia {
         verificar("Estado no oficial lanza RepositorioException", lanzoError);
 
         System.out.println("\n=== RESULTADO: " + ok + " OK, " + fallo + " FALLO ===");
+        if (fallo > 0) {
+            throw new AssertionError("PruebaPersistencia finalizo con " + fallo + " fallos.");
+        }
     }
 
     private static void verificar(String descripcion, boolean condicion) {

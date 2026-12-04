@@ -1,5 +1,6 @@
 package patrones.comportamiento.observer;
 
+import modelos.CambioEstado;
 import patrones.estructurales.bridge.AlertaCiudadano;
 import patrones.estructurales.bridge.CanalCorreo;
 import patrones.estructurales.decorator.Notificador;
@@ -7,9 +8,7 @@ import patrones.estructurales.decorator.NotificadorBase;
 import patrones.estructurales.decorator.NotificadorSMS;
 
 /**
- * Patron Observer: notifica al ciudadano reutilizando Bridge y Decorator.
- * Bridge: canal correo con AlertaCiudadano y CanalCorreo.
- * Decorator: canal SMS con NotificadorSMS y NotificadorBase.
+ * Patrón Observer: notifica al ciudadano ante cambios de estado usando Bridge y Decorator.
  */
 public class ObservadorCiudadano implements ObservadorTramite {
 
@@ -24,10 +23,8 @@ public class ObservadorCiudadano implements ObservadorTramite {
                     + " paso al estado " + cambio.getEstadoNuevo();
         }
 
-        // Patron Bridge: AlertaCiudadano sobre CanalCorreo (antepone "Alerta municipal: ")
         new AlertaCiudadano(new CanalCorreo()).enviar(mensaje);
 
-        // Patron Decorator: NotificadorSMS envolviendo NotificadorBase
         Notificador notificador = new NotificadorSMS(new NotificadorBase());
         notificador.enviar(mensaje);
     }

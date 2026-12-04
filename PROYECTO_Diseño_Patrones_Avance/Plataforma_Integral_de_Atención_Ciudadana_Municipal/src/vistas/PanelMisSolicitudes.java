@@ -1,7 +1,10 @@
 package vistas;
 
-import controladores.AtencionController;
-import patrones.creacionales.builder.Expediente;
+import controladores.ControladorBitacora;
+import controladores.ControladorHistorial;
+import controladores.ControladorSeguimiento;
+import modelos.EstadosOficiales;
+import modelos.Expediente;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -33,13 +36,16 @@ import java.util.concurrent.ExecutionException;
 
 /**
  * Vista Swing: panel para listar, filtrar y gestionar el estado de las solicitudes ciudadanas.
- * Patrón MVC: interactúa exclusivamente con AtencionController.
- * Patrón State, Observer, Command y Memento: permite avanzar y deshacer estados en pantalla.
- * GRASP Alta Cohesión: diseño visual adaptativo usando EstiloVista.
+ * SOLID (ISP): depende exclusivamente de {@link ControladorSeguimiento}, {@link ControladorHistorial}
+ * y {@link ControladorBitacora}.
  */
 public class PanelMisSolicitudes extends JPanel {
 
-    private final AtencionController controlador;
+    private static final long serialVersionUID = 1L;
+
+    private final transient ControladorSeguimiento controladorSeguimiento;
+    private final transient ControladorHistorial controladorHistorial;
+    private final transient ControladorBitacora bitacora;
 
     private final JTextField txtDniFiltro = new JTextField(8);
     private final JButton btnBuscar = new JButton("Buscar mis solicitudes");
@@ -60,11 +66,15 @@ public class PanelMisSolicitudes extends JPanel {
 
     private String filtroDniActual = null;
 
-    private static final Color COLOR_PRIMARIO = new Color(0, 74, 173); // #004AAD
-    private static final Color COLOR_DESHACER = new Color(180, 40, 40); // Rojo suave para reversión
+    private static final Color COLOR_PRIMARIO = new Color(0, 74, 173);
+    private static final Color COLOR_DESHACER = new Color(180, 40, 40);
 
-    public PanelMisSolicitudes(AtencionController controlador) {
-        this.controlador = controlador;
+    public PanelMisSolicitudes(ControladorSeguimiento controladorSeguimiento,
+                               ControladorHistorial controladorHistorial,
+                               ControladorBitacora bitacora) {
+        this.controladorSeguimiento = controladorSeguimiento;
+        this.controladorHistorial = controladorHistorial;
+        this.bitacora = bitacora;
         setLayout(new BorderLayout(12, 12));
         setBackground(new Color(245, 248, 253));
         setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));

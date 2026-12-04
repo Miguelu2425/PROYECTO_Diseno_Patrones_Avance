@@ -73,17 +73,19 @@ public class DemoPatrones {
         String sql = "SELECT id_tipo_tramite, nombre, descripcion "
                 + "FROM TipoTramite ORDER BY id_tipo_tramite";
 
-        try (Connection conexion = ConexionSingleton.getInstancia().getConexion();
-             Statement sentencia = conexion.createStatement();
-             ResultSet resultados = sentencia.executeQuery(sql)) {
+        try {
+            Connection conexion = ConexionSingleton.getInstancia().getConexion();
+            try (Statement sentencia = conexion.createStatement();
+                 ResultSet resultados = sentencia.executeQuery(sql)) {
 
-            System.out.println("Conectado");
-            System.out.println("Contenido de TipoTramite:");
-            while (resultados.next()) {
-                System.out.println(
-                        resultados.getInt("id_tipo_tramite") + " | "
-                        + resultados.getString("nombre") + " | "
-                        + resultados.getString("descripcion"));
+                System.out.println("Conectado");
+                System.out.println("Contenido de TipoTramite:");
+                while (resultados.next()) {
+                    System.out.println(
+                            resultados.getInt("id_tipo_tramite") + " | "
+                            + resultados.getString("nombre") + " | "
+                            + resultados.getString("descripcion"));
+                }
             }
         } catch (SQLException ex) {
             System.err.println("Error exacto de conexión o consulta: "

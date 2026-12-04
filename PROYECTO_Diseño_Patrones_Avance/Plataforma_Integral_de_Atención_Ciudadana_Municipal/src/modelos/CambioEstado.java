@@ -1,7 +1,8 @@
-package patrones.comportamiento.observer;
+package modelos;
 
 /**
- * Patron Observer: evento inmutable con los datos del cambio de estado.
+ * Evento inmutable de dominio para el Patrón Observer:
+ * transporta los datos completos de un registro, avance o reversión de estado.
  */
 public class CambioEstado {
 
@@ -14,7 +15,7 @@ public class CambioEstado {
     private final boolean esReversion;
 
     /**
-     * Patron Observer: constructor estandar para cambios de estado normales (avance o registro).
+     * Patron Observer: constructor estándar para cambios de estado normales (registro o avance).
      */
     public CambioEstado(String codigo, String estadoAnterior, String estadoNuevo,
                         String nombreCiudadano, String correo, String tipoTramite) {
@@ -22,7 +23,7 @@ public class CambioEstado {
     }
 
     /**
-     * Patron Observer: constructor con indicador de reversion (Patron Command / Memento).
+     * Patron Observer: constructor con indicador de reversión (Command / Memento).
      */
     public CambioEstado(String codigo, String estadoAnterior, String estadoNuevo,
                         String nombreCiudadano, String correo, String tipoTramite,

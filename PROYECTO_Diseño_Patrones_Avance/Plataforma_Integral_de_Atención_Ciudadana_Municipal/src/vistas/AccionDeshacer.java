@@ -1,6 +1,7 @@
 package vistas;
 
-import controladores.AtencionController;
+import controladores.ControladorBitacora;
+import controladores.ControladorHistorial;
 
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -12,25 +13,17 @@ import java.util.concurrent.ExecutionException;
 
 /**
  * Vista Helper (GRASP Fabricación Pura / Alta Cohesión):
- * Centraliza la lógica de interacción de usuario para la operación de Deshacer (Undo)
- * entre PanelMisSolicitudes y PanelHistorialAcciones, evitando duplicación de código.
+ * Centraliza la interacción de usuario para la operación de Deshacer (Undo).
+ * SOLID (ISP): depende exclusivamente de {@link ControladorHistorial} y {@link ControladorBitacora}.
  */
-public class AccionDeshacer {
+public final class AccionDeshacer {
 
     private AccionDeshacer() {
-        // Constructor privado para clase de utilidades
     }
 
-    /**
-     * Actualiza el botón y la etiqueta informativa del estado de la pila de comandos.
-     *
-     * @param controlador     controlador MVC
-     * @param btnDeshacer     botón de deshacer
-     * @param lblUltimaAccion etiqueta informativa
-     */
-    public static void actualizarEstadoControles(AtencionController controlador,
-                                                JButton btnDeshacer,
-                                                JLabel lblUltimaAccion) {
+    public static void actualizarEstadoControles(ControladorHistorial controlador,
+                                                 JButton btnDeshacer,
+                                                 JLabel lblUltimaAccion) {
         boolean puede = controlador.puedeDeshacer();
         if (btnDeshacer != null) {
             btnDeshacer.setEnabled(puede);
@@ -47,19 +40,11 @@ public class AccionDeshacer {
         }
     }
 
-    /**
-     * Solicita confirmación al usuario y ejecuta el comando de deshacer en segundo plano
-     * mediante SwingWorker, manejando excepciones y ejecutando el callback de recarga.
-     *
-     * @param padre       componente padre para los diálogos
-     * @param controlador controlador MVC
-     * @param btnDeshacer botón para deshabilitar temporalmente
-     * @param alFinalizar acción a ejecutar al concluir la reversión (recarga de vista)
-     */
     public static void ejecutarDeshacer(Component padre,
-                                       AtencionController controlador,
-                                       JButton btnDeshacer,
-                                       Runnable alFinalizar) {
+                                        ControladorHistorial controlador,
+                                        ControladorBitacora bitacora,
+                                        JButton btnDeshacer,
+                                        Runnable alFinalizar) {
         if (!controlador.puedeDeshacer()) {
             JOptionPane.showMessageDialog(padre,
                     "No hay acciones para deshacer.",
@@ -92,7 +77,9 @@ public class AccionDeshacer {
             protected void done() {
                 try {
                     String revertida = get();
-                    System.out.println("[Deshacer UI] Acción revertida con éxito: " + revertida);
+                    if (bitacora != null) {
+                        bitacora.registrarActividad("[Deshacer UI] Acción revertida con éxito: " + revertida);
+                    }
                 } catch (ExecutionException ex) {
                     Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
                     JOptionPane.showMessageDialog(padre,

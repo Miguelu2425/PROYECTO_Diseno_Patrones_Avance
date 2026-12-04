@@ -1,26 +1,38 @@
 package repositorios;
 
 import modelos.Ciudadano;
-import patrones.creacionales.builder.Expediente;
+import modelos.EstadosOficiales;
+import modelos.Expediente;
 
+import java.sql.Connection;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Repositorio: implementacion en memoria para cuando SQL Server no esta disponible.
- * Builder: usa ExpedienteBuilder para construir cada Expediente.
- * Misma semantica de codigos y estados oficiales que SQL Server.
+ * Repositorio: implementación en memoria para contingencia cuando SQL Server no está disponible
+ * y para ejecución aislada de pruebas automatizadas.
+ * Builder: usa {@link Expediente.ExpedienteBuilder}.
  */
 public class TramiteRepositorioMemoria implements TramiteRepositorio {
 
+    private static final DateTimeFormatter FMT =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
+
     private final List<Expediente> almacen = new ArrayList<>();
     private final AtomicInteger secuencia = new AtomicInteger(0);
-    private static final DateTimeFormatter FMT =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private final String motivoContingencia;
+
+    public TramiteRepositorioMemoria() {
+        this(null);
+    }
+
+    public TramiteRepositorioMemoria(String motivoContingencia) {
+        this.motivoContingencia = motivoContingencia;
+    }
 
     /** {@inheritDoc} */
     @Override
@@ -32,7 +44,7 @@ public class TramiteRepositorioMemoria implements TramiteRepositorio {
 
         Expediente exp = new Expediente.ExpedienteBuilder()
                 .setCodigo(codigo)
-                .setEstado("En Revision")
+                .setEstado(EstadosOficiales.EN_REVISION)
                 .setTipoDocumento(tipoTramite)
                 .setDni(ciudadano.getDni())
                 .setNombreCiudadano(ciudadano.getNombre())
@@ -46,7 +58,7 @@ public class TramiteRepositorioMemoria implements TramiteRepositorio {
     /** {@inheritDoc} */
     @Override
     public synchronized Expediente cambiarEstado(String codigo, String estadoNuevo) {
-        validarEstadoOficial(estadoNuevo);
+        validarEstado(estadoNuevo);
 
         for (int i = 0; i < almacen.size(); i++) {
             Expediente actual = almacen.get(i);
@@ -84,7 +96,7 @@ public class TramiteRepositorioMemoria implements TramiteRepositorio {
         for (int i = 0; i < almacen.size(); i++) {
             Expediente exp = almacen.get(i);
             if (exp.getCodigo().equals(codigo)) {
-                if (!"En Revision".equals(exp.getEstado())) {
+                if (!EstadosOficiales.EN_REVISION.equals(exp.getEstado())) {
                     throw new RepositorioException(
                             "Solo se puede deshacer el registro de un tramite En Revision");
                 }
@@ -104,7 +116,9 @@ public class TramiteRepositorioMemoria implements TramiteRepositorio {
                 resultado.add(exp);
             }
         }
-        Collections.sort(resultado, (a, b) -> b.getCodigo().compareTo(a.getCodigo()));
+        resultado.sort(Comparator
+                .comparing(Expediente::getFechaRegistro, Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(Expediente::getCodigo, Comparator.reverseOrder()));
         return resultado;
     }
 
@@ -114,10 +128,30 @@ public class TramiteRepositorioMemoria implements TramiteRepositorio {
         return "modo memoria (sin conexion)";
     }
 
-    private void validarEstadoOficial(String estado) {
-        if (!"En Revision".equals(estado) && !"Atendido".equals(estado) && !"Cerrado".equals(estado)) {
-            throw new RepositorioException("Estado no valido: " + estado
-                    + ". Solo se permiten los estados oficiales: En Revision, Atendido, Cerrado.");
+    /** {@inheritDoc} */
+    @Override
+    public String verificarConexion() {
+        try {
+            ConexionSingleton singleton = ConexionSingleton.getInstancia();
+            Connection conn = singleton.getConexion();
+            singleton.getConexion();
+            if (conn != null && !conn.isClosed()) {
+                return "BD conectada: " + descripcionOrigen() + " | " + singleton.getUltimoEvento();
+            }
+        } catch (Exception ignored) {
+        }
+        return "Sin conexion: modo memoria";
+    }
+
+    public String getMotivoContingencia() {
+        return motivoContingencia;
+    }
+
+    private void validarEstado(String estado) {
+        try {
+            EstadosOficiales.validarEstadoOficial(estado);
+        } catch (IllegalArgumentException ex) {
+            throw new RepositorioException(ex.getMessage(), ex);
         }
     }
 }

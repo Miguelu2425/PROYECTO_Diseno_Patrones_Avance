@@ -15,6 +15,9 @@ public class TramiteFactory {
      * Factory: selecciona y construye el producto concreto solicitado.
      */
     public static Tramite crearTramite(String tipo) {
+        if (tipo == null) {
+            throw new IllegalArgumentException("Tipo de tramite desconocido: null");
+        }
         if (tipo.equalsIgnoreCase("reclamo")) {
             return new Reclamo();
         }

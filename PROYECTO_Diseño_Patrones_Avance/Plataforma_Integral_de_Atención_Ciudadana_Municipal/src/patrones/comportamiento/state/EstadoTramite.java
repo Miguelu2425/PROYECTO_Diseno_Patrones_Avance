@@ -2,39 +2,33 @@ package patrones.comportamiento.state;
 
 /**
  * Patrón State (Comportamiento):
- * Interfaz que define el contrato y transiciones de estado de un trámite municipal.
- * GRASP: Experto en Información - cada estado conoce sus atributos y su condición terminal.
- * GRASP: Polimorfismo - delega en cada estado concreto la resolución polimórfica de la transición siguiente.
- * SOLID: O (Abierto/Cerrado) - permite añadir nuevos estados del ciclo de vida sin modificar las clases existentes.
+ * Define el contrato, atributos de presentación y transiciones de estado de un trámite municipal.
+ * GRASP: Experto en Información y Polimorfismo.
  */
 public interface EstadoTramite {
 
     /**
-     * Patron State: devuelve el nombre oficial del estado ("En Revision", "Atendido", "Cerrado").
-     *
-     * @return nombre oficial del estado
+     * Devuelve el nombre oficial del estado ("En Revision", "Atendido", "Cerrado").
      */
     String getNombre();
 
     /**
-     * Patron State: descripcion legible de la fase actual del tramite.
-     *
-     * @return descripcion de la fase
+     * Descripción legible de la fase actual del trámite.
      */
     String getDescripcion();
 
     /**
-     * Patron State / GRASP: Polimorfismo:
-     * Calcula la siguiente transición en el ciclo de vida del trámite según el estado concreto.
-     *
-     * @return proximo estado
+     * Situación resumida para mostrar en la tabla de seguimiento ("En espera", "Atendido", "Finalizado").
+     */
+    String getSituacion();
+
+    /**
+     * Calcula la siguiente transición polimórfica en el ciclo de vida del trámite.
      */
     EstadoTramite siguiente();
 
     /**
-     * Patron State: indica si este estado es el terminal del ciclo de vida.
-     *
-     * @return true si es estado final, false si admite transiciones
+     * Indica si el estado es terminal y no admite avances posteriores.
      */
     boolean esFinal();
 }

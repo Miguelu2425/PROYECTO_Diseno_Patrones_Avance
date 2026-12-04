@@ -1,6 +1,7 @@
 package vistas;
 
-import controladores.AtencionController;
+import controladores.ControladorBitacora;
+import controladores.ControladorSistema;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -8,6 +9,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -16,27 +18,32 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.concurrent.ExecutionException;
 
 /**
  * Vista Swing: panel de diagnóstico y demostración del patrón Singleton.
- * Muestra el municipio configurado en ConfiguracionPlataforma y el estado de ConexionSingleton.
- * MVC: se comunica exclusivamente con AtencionController.
- * GRASP Alta Cohesión: adaptación visual y textos multilínea usando EstiloVista.
+ * SOLID (ISP): depende únicamente de {@link ControladorSistema} y {@link ControladorBitacora}.
  */
 public class PanelSistema extends JPanel {
 
-    private final AtencionController controlador;
-    private final Runnable alComprobar;
+    private static final long serialVersionUID = 1L;
+    private static final Color COLOR_PRIMARIO = new Color(0, 74, 173);
+    private static final DateTimeFormatter FMT_HORA = DateTimeFormatter.ofPattern("HH:mm:ss");
+
+    private final transient ControladorSistema controlador;
+    private final transient ControladorBitacora bitacora;
+    private final transient Runnable alComprobar;
 
     private final JLabel lblMunicipio = new JLabel();
     private final JLabel lblEstadoBD = new JLabel();
     private final JLabel lblUltimaComprobacion = new JLabel("Última comprobación: --:--:--");
+    private final JButton btnProbar = new JButton("Probar conexión (Singleton)");
 
-    private static final Color COLOR_PRIMARIO = new Color(0, 74, 173); // #004AAD
-    private static final DateTimeFormatter FMT_HORA = DateTimeFormatter.ofPattern("HH:mm:ss");
-
-    public PanelSistema(AtencionController controlador, Runnable alComprobar) {
+    public PanelSistema(ControladorSistema controlador,
+                        ControladorBitacora bitacora,
+                        Runnable alComprobar) {
         this.controlador = controlador;
+        this.bitacora = bitacora;
         this.alComprobar = alComprobar;
 
         setLayout(new BorderLayout());

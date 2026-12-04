@@ -1,10 +1,12 @@
 package patrones.comportamiento.observer;
 
+import modelos.CambioEstado;
+import modelos.EstadosOficiales;
 import patrones.creacionales.prototype.EncuestaSatisfaccion;
 
 /**
- * Patron Observer: cuando el estado llega a "Cerrado", clona una EncuestaSatisfaccion
- * (Patron Prototype) y notifica el envio al correo del ciudadano.
+ * Patrón Observer: cuando el estado llega a "Cerrado", clona una EncuestaSatisfaccion
+ * (Patrón Prototype) y notifica el envío al correo del ciudadano.
  */
 public class ObservadorEncuesta implements ObservadorTramite {
 
@@ -15,17 +17,17 @@ public class ObservadorEncuesta implements ObservadorTramite {
     }
 
     public ObservadorEncuesta(EncuestaSatisfaccion prototipo) {
-        this.prototipo = prototipo;
+        this.prototipo = prototipo != null ? prototipo : new EncuestaSatisfaccion();
     }
 
     @Override
     public void actualizar(CambioEstado cambio) {
         if (cambio.isEsReversion()) {
-            return; // No se envian encuestas en reversiones de estado
+            return;
         }
-        if ("Cerrado".equalsIgnoreCase(cambio.getEstadoNuevo())) {
-            // Patron Prototype: clona la encuesta base
+        if (EstadosOficiales.CERRADO.equalsIgnoreCase(cambio.getEstadoNuevo())) {
             EncuestaSatisfaccion copia = prototipo.clone();
+            copia.enviarEncuesta();
             System.out.println("[Encuesta] Encuesta de satisfaccion enviada a "
                     + cambio.getCorreo() + " por el expediente " + cambio.getCodigo());
         }

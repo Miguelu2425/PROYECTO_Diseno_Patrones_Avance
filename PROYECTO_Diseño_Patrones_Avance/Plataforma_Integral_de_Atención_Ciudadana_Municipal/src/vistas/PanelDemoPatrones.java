@@ -1,6 +1,6 @@
 package vistas;
 
-import pruebas.DemoPatrones;
+import controladores.ControladorDemostracion;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -14,18 +14,21 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 
 /**
- * Vista Swing: panel para disparar la demostración técnica de todos los patrones implementados.
- * GRASP Alta Cohesión: aísla la invocación de las pruebas técnicas sin ensuciar la ventana principal.
- * Adaptación visual: utiliza EstiloVista para tipografías unificadas.
+ * Vista Swing: panel para disparar la demostración técnica de todos los patrones.
+ * SOLID (ISP & DIP): depende únicamente de {@link ControladorDemostracion},
+ * eliminando la dependencia directa hacia el paquete {@code pruebas}.
  */
 public class PanelDemoPatrones extends JPanel {
 
+    private static final long serialVersionUID = 1L;
+    private static final Color COLOR_PRIMARIO = new Color(0, 74, 173);
+
+    private final transient ControladorDemostracion controlador;
     private final JLabel lblEstadoDemo = new JLabel("Presione el botón para ejecutar la demostración completa.");
     private final JButton btnEjecutar = new JButton("Ejecutar demostración de patrones");
 
-    private static final Color COLOR_PRIMARIO = new Color(0, 74, 173); // #004AAD
-
-    public PanelDemoPatrones() {
+    public PanelDemoPatrones(ControladorDemostracion controlador) {
+        this.controlador = controlador;
         setLayout(new GridBagLayout());
         setBackground(new Color(245, 248, 253));
         setBorder(BorderFactory.createEmptyBorder(20, 25, 20, 25));
@@ -46,7 +49,6 @@ public class PanelDemoPatrones extends JPanel {
         gbc.insets = new Insets(8, 8, 8, 8);
         gbc.weightx = 1.0;
 
-        // Título
         JLabel titulo = new JLabel("Demostración Integral de Patrones del Curso");
         titulo.setFont(EstiloVista.FUENTE_TITULO);
         titulo.setForeground(new Color(3, 45, 102));
@@ -54,7 +56,6 @@ public class PanelDemoPatrones extends JPanel {
         gbc.gridy = 0;
         tarjeta.add(titulo, gbc);
 
-        // Descripción
         JLabel descripcion = new JLabel("<html>Ejecuta secuencialmente los patrones implementados:<br>"
                 + "• <b>Creacionales:</b> Singleton, Factory Method, Abstract Factory, Builder, Prototype.<br>"
                 + "• <b>Estructurales:</b> Adapter, Bridge, Composite, Decorator, Facade, Proxy.<br>"
@@ -65,7 +66,6 @@ public class PanelDemoPatrones extends JPanel {
         gbc.gridy = 1;
         tarjeta.add(descripcion, gbc);
 
-        // Botón Ejecutar
         btnEjecutar.setFont(EstiloVista.FUENTE_NEGRITA);
         btnEjecutar.setBackground(COLOR_PRIMARIO);
         btnEjecutar.setForeground(Color.WHITE);
@@ -78,7 +78,6 @@ public class PanelDemoPatrones extends JPanel {
         gbc.insets = new Insets(16, 8, 10, 8);
         tarjeta.add(btnEjecutar, gbc);
 
-        // Estado
         lblEstadoDemo.setFont(EstiloVista.FUENTE_CURSIVA);
         lblEstadoDemo.setForeground(new Color(100, 115, 130));
         gbc.gridy = 3;
@@ -100,8 +99,7 @@ public class PanelDemoPatrones extends JPanel {
         SwingWorker<Void, Void> worker = new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() {
-                DemoPatrones.demostrarPatrones();
-                DemoPatrones.probarConexionBaseDatos();
+                controlador.ejecutarDemostracionPatrones();
                 return null;
             }
 

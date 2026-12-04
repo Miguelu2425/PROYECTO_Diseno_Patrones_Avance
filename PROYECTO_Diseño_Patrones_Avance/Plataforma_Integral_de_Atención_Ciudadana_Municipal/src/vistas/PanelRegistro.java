@@ -1,8 +1,9 @@
 package vistas;
 
-import controladores.AtencionController;
-import patrones.creacionales.builder.Expediente;
-import patrones.estructurales.proxy.SolicitudRechazadaException;
+import controladores.ControladorBitacora;
+import controladores.ControladorRegistro;
+import modelos.Expediente;
+import modelos.SolicitudRechazadaException;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -11,38 +12,38 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
+import javax.swing.SwingWorker;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.util.concurrent.ExecutionException;
 
 /**
  * Vista Swing: panel para registrar un nuevo trámite ciudadano.
- * GRASP Alta Cohesión: delega las validaciones íntegramente en el Proxy a través de AtencionController.
- * MVC: se comunica exclusivamente con AtencionController.
- * Adaptación visual: utiliza EstiloVista para tipografías unificadas.
+ * SOLID (ISP): depende exclusivamente de {@link ControladorRegistro} y {@link ControladorBitacora}.
  */
 public class PanelRegistro extends JPanel {
 
-    private final AtencionController controlador;
-    private final Runnable alRegistrar;
+    private static final long serialVersionUID = 1L;
+    private static final Color COLOR_PRIMARIO = new Color(0, 74, 173);
+
+    private final transient ControladorRegistro controlador;
+    private final transient ControladorBitacora bitacora;
+    private final transient Runnable alRegistrar;
 
     private final JTextField dniField = new JTextField(15);
     private final JTextField nombreField = new JTextField(20);
     private final JTextField correoField = new JTextField(20);
     private final JComboBox<String> tramiteCombo = new JComboBox<>(new String[]{"reclamo", "solicitud"});
+    private final JButton btnRegistrar = new JButton("Registrar trámite");
 
-    private static final Color COLOR_PRIMARIO = new Color(0, 74, 173); // #004AAD
-
-    /**
-     * Construye el panel de registro.
-     *
-     * @param controlador controlador MVC
-     * @param alRegistrar callback para notificar a la ventana principal cuando se registre un trámite
-     */
-    public PanelRegistro(AtencionController controlador, Runnable alRegistrar) {
+    public PanelRegistro(ControladorRegistro controlador,
+                         ControladorBitacora bitacora,
+                         Runnable alRegistrar) {
         this.controlador = controlador;
+        this.bitacora = bitacora;
         this.alRegistrar = alRegistrar;
 
         setLayout(new GridBagLayout());

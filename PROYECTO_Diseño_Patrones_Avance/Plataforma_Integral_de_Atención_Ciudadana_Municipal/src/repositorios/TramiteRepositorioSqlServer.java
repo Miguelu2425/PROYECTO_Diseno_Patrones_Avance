@@ -1,8 +1,8 @@
 package repositorios;
 
 import modelos.Ciudadano;
-import patrones.creacionales.builder.Expediente;
-import patrones.creacionales.singleton.ConexionSingleton;
+import modelos.EstadosOficiales;
+import modelos.Expediente;
 
 import java.sql.CallableStatement;
 import java.sql.Connection;
@@ -13,21 +13,29 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Repositorio: implementacion SQL Server que invoca los stored procedures
- * via ConexionSingleton. No cierra la Connection porque es compartida (Singleton).
- * Builder: usa ExpedienteBuilder para construir cada Expediente del ResultSet.
+ * Repositorio: implementación SQL Server que invoca los stored procedures
+ * vía {@link ConexionSingleton}. No cierra la conexión compartida del Singleton.
  */
 public class TramiteRepositorioSqlServer implements TramiteRepositorio {
+
+    private static final int PARAM_DNI = 1;
+    private static final int PARAM_NOMBRE = 2;
+    private static final int PARAM_CORREO = 3;
+    private static final int PARAM_TIPO_TRAMITE = 4;
+
+    private static final int PARAM_CODIGO = 1;
+    private static final int PARAM_ESTADO_NUEVO = 2;
+    private static final int PARAM_FILTRO_DNI = 1;
 
     /** {@inheritDoc} */
     @Override
     public Expediente registrar(Ciudadano ciudadano, String tipoTramite) {
         Connection conn = obtenerConexion();
         try (CallableStatement cs = conn.prepareCall("{call dbo.sp_RegistrarTramite(?,?,?,?)}")) {
-            cs.setString(1, ciudadano.getDni());
-            cs.setString(2, ciudadano.getNombre());
-            cs.setString(3, ciudadano.getCorreo());
-            cs.setString(4, capitalizar(tipoTramite));
+            cs.setString(PARAM_DNI, ciudadano.getDni());
+            cs.setString(PARAM_NOMBRE, ciudadano.getNombre());
+            cs.setString(PARAM_CORREO, ciudadano.getCorreo());
+            cs.setString(PARAM_TIPO_TRAMITE, capitalizar(tipoTramite));
             try (ResultSet rs = cs.executeQuery()) {
                 if (rs.next()) {
                     return construirExpediente(rs);
@@ -42,11 +50,11 @@ public class TramiteRepositorioSqlServer implements TramiteRepositorio {
     /** {@inheritDoc} */
     @Override
     public Expediente cambiarEstado(String codigo, String estadoNuevo) {
-        validarEstadoOficial(estadoNuevo);
+        validarEstado(estadoNuevo);
         Connection conn = obtenerConexion();
         try (CallableStatement cs = conn.prepareCall("{call dbo.sp_CambiarEstado(?,?)}")) {
-            cs.setString(1, codigo);
-            cs.setString(2, estadoNuevo);
+            cs.setString(PARAM_CODIGO, codigo);
+            cs.setString(PARAM_ESTADO_NUEVO, estadoNuevo);
             try (ResultSet rs = cs.executeQuery()) {
                 if (rs.next()) {
                     return construirExpediente(rs);
@@ -63,7 +71,7 @@ public class TramiteRepositorioSqlServer implements TramiteRepositorio {
     public Expediente buscarPorCodigo(String codigo) {
         Connection conn = obtenerConexion();
         try (CallableStatement cs = conn.prepareCall("{call dbo.sp_ObtenerTramite(?)}")) {
-            cs.setString(1, codigo);
+            cs.setString(PARAM_CODIGO, codigo);
             try (ResultSet rs = cs.executeQuery()) {
                 if (rs.next()) {
                     return construirExpediente(rs);
@@ -80,7 +88,7 @@ public class TramiteRepositorioSqlServer implements TramiteRepositorio {
     public void eliminar(String codigo) {
         Connection conn = obtenerConexion();
         try (CallableStatement cs = conn.prepareCall("{call dbo.sp_EliminarTramite(?)}")) {
-            cs.setString(1, codigo);
+            cs.setString(PARAM_CODIGO, codigo);
             cs.execute();
         } catch (SQLException ex) {
             throw new RepositorioException("Error al eliminar tramite: " + ex.getMessage(), ex);
@@ -94,9 +102,9 @@ public class TramiteRepositorioSqlServer implements TramiteRepositorio {
         List<Expediente> lista = new ArrayList<>();
         try (CallableStatement cs = conn.prepareCall("{call dbo.sp_ListarTramites(?)}")) {
             if (dniOpcional != null) {
-                cs.setString(1, dniOpcional);
+                cs.setString(PARAM_FILTRO_DNI, dniOpcional);
             } else {
-                cs.setNull(1, Types.CHAR);
+                cs.setNull(PARAM_FILTRO_DNI, Types.CHAR);
             }
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
@@ -115,6 +123,19 @@ public class TramiteRepositorioSqlServer implements TramiteRepositorio {
         return "conectado a SQL Server mediante ConexionSingleton";
     }
 
+    /** {@inheritDoc} */
+    @Override
+    public String verificarConexion() {
+        try {
+            ConexionSingleton singleton = ConexionSingleton.getInstancia();
+            singleton.getConexion();
+            singleton.getConexion();
+            return "BD conectada: " + descripcionOrigen() + " | " + singleton.getUltimoEvento();
+        } catch (Exception ex) {
+            return "Sin conexion: modo memoria";
+        }
+    }
+
     private Connection obtenerConexion() {
         try {
             return ConexionSingleton.getInstancia().getConexion();
@@ -124,14 +145,12 @@ public class TramiteRepositorioSqlServer implements TramiteRepositorio {
         }
     }
 
-    /**
-     * Builder: construye un Expediente con los datos del ResultSet incluyendo correo.
-     */
     private Expediente construirExpediente(ResultSet rs) throws SQLException {
         String correo = null;
         try {
             correo = rs.getString("correo");
-        } catch (SQLException ignored) {}
+        } catch (SQLException ignored) {
+        }
 
         return new Expediente.ExpedienteBuilder()
                 .setCodigo(rs.getString("codigo"))
@@ -144,15 +163,18 @@ public class TramiteRepositorioSqlServer implements TramiteRepositorio {
                 .build();
     }
 
-    private void validarEstadoOficial(String estado) {
-        if (!"En Revision".equals(estado) && !"Atendido".equals(estado) && !"Cerrado".equals(estado)) {
-            throw new RepositorioException("Estado no valido: " + estado
-                    + ". Solo se permiten los estados oficiales: En Revision, Atendido, Cerrado.");
+    private void validarEstado(String estado) {
+        try {
+            EstadosOficiales.validarEstadoOficial(estado);
+        } catch (IllegalArgumentException ex) {
+            throw new RepositorioException(ex.getMessage(), ex);
         }
     }
 
     private String capitalizar(String texto) {
-        if (texto == null || texto.isEmpty()) return texto;
+        if (texto == null || texto.isEmpty()) {
+            return texto;
+        }
         return Character.toUpperCase(texto.charAt(0)) + texto.substring(1).toLowerCase();
     }
 }

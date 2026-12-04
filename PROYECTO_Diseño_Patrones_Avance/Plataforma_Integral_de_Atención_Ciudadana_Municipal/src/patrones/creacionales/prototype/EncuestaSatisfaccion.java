@@ -29,7 +29,7 @@ public class EncuestaSatisfaccion implements Cloneable {
         try {
             return (EncuestaSatisfaccion) super.clone();
         } catch (CloneNotSupportedException e) {
-            return null;
+            throw new IllegalStateException("No fue posible clonar EncuestaSatisfaccion", e);
         }
     }
 

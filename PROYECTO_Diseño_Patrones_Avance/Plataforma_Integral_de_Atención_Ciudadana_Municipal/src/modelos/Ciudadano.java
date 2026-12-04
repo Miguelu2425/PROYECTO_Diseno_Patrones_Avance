@@ -17,9 +17,9 @@ public class Ciudadano {
      * @param correo correo electronico de contacto
      */
     public Ciudadano(String dni, String nombre, String correo) {
-        this.dni = dni;
-        this.nombre = nombre;
-        this.correo = correo;
+        this.dni = dni != null ? dni.trim() : null;
+        this.nombre = nombre != null ? nombre.trim() : null;
+        this.correo = correo != null ? correo.trim() : null;
     }
 
     /**

@@ -1,18 +1,25 @@
 package patrones.comportamiento.state;
 
+import modelos.EstadosOficiales;
+
 /**
- * Patron State: estado inicial ("En Revision") - en espera de atencion vecinal.
+ * Patron State: estado inicial ("En Revision") - en espera de atención vecinal.
  */
 public class EstadoEnRevision implements EstadoTramite {
 
     @Override
     public String getNombre() {
-        return "En Revision";
+        return EstadosOficiales.EN_REVISION;
     }
 
     @Override
     public String getDescripcion() {
         return "En espera de atencion";
+    }
+
+    @Override
+    public String getSituacion() {
+        return "En espera";
     }
 
     @Override

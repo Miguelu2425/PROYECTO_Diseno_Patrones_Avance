@@ -1,38 +1,26 @@
 package patrones.comportamiento.memento;
 
 /**
- * Patrón Memento: representa una instantánea inmutable del estado interno de un expediente
- * en un momento determinado, permitiendo restaurar su estado previo sin violar el encapsulamiento.
+ * Patrón Memento: instantánea inmutable del estado interno de un expediente
+ * en un momento determinado, permitiendo restaurar su estado previo.
  */
-public class MementoSeguimiento {
+public class MementoSeguimiento implements InstantaneaEstado {
 
     private final String codigo;
     private final String nombreEstado;
-    private final long instante;
 
     /**
-     * Patrón Memento: crea una instantánea con código, nombre del estado e instante temporal.
+     * Crea una instantánea con código de expediente y nombre del estado oficial.
      *
      * @param codigo       código del expediente
-     * @param nombreEstado nombre del estado oficial ("En Revision", "Atendido", "Cerrado")
-     * @param instante     marca de tiempo en milisegundos
-     */
-    public MementoSeguimiento(String codigo, String nombreEstado, long instante) {
-        this.codigo = codigo;
-        this.nombreEstado = nombreEstado;
-        this.instante = instante;
-    }
-
-    /**
-     * Patrón Memento: crea una instantánea con la marca de tiempo actual del sistema.
-     *
-     * @param codigo       código del expediente
-     * @param nombreEstado nombre del estado oficial
+     * @param nombreEstado nombre oficial del estado
      */
     public MementoSeguimiento(String codigo, String nombreEstado) {
-        this(codigo, nombreEstado, System.currentTimeMillis());
+        this.codigo = codigo;
+        this.nombreEstado = nombreEstado;
     }
 
+    @Override
     public String getCodigo() {
         return codigo;
     }
@@ -41,17 +29,8 @@ public class MementoSeguimiento {
         return nombreEstado;
     }
 
-    public long getInstante() {
-        return instante;
-    }
-
     @Override
     public String toString() {
-        return "MementoSeguimiento{" +
-                "codigo='" + codigo + '\'' +
-                ", nombreEstado='" + nombreEstado + '\'' +
-                ", instante=" + instante +
-                '}';
+        return "MementoSeguimiento{codigo='" + codigo + "', nombreEstado='" + nombreEstado + "'}";
     }
 }
-

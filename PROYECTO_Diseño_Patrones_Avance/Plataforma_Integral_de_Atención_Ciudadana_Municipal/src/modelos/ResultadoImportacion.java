@@ -1,15 +1,12 @@
-package patrones.estructurales.facade;
-
-import patrones.creacionales.builder.Expediente;
+package modelos;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 /**
- * Patrón Facade: encapsula el resultado consolidado del proceso de importación
- * de quejas heredadas del sistema antiguo, detallando expedientes importados
- * y registros rechazados con sus motivos.
+ * Modelo / DTO de resultado del Patrón Facade: encapsula el resultado consolidado
+ * de la importación de quejas heredadas del sistema antiguo.
  */
 public class ResultadoImportacion {
 
@@ -72,4 +69,3 @@ public class ResultadoImportacion {
         return importados.size() + rechazados.size();
     }
 }
-

@@ -1,17 +1,17 @@
-package patrones.estructurales.proxy;
+package modelos;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 /**
- * Patrón Proxy: excepción lanzada cuando una solicitud ciudadana no cumple
- * con las reglas de negocio o autorización requeridas por el Proxy de trámites.
+ * Excepción de dominio asociada al Patrón Proxy: se lanza cuando una solicitud ciudadana
+ * incumple las reglas de negocio o autorización exigidas antes del procesamiento.
  */
 public class SolicitudRechazadaException extends RuntimeException {
 
     private static final long serialVersionUID = 1L;
-    private final List<String> motivos;
+    private final ArrayList<String> motivos;
 
     /**
      * Construye la excepción a partir de una lista de motivos de rechazo.
@@ -20,7 +20,7 @@ public class SolicitudRechazadaException extends RuntimeException {
      */
     public SolicitudRechazadaException(List<String> motivos) {
         super(motivos != null && !motivos.isEmpty() ? String.join("; ", motivos) : "Solicitud rechazada");
-        this.motivos = motivos != null ? new ArrayList<>(motivos) : Collections.emptyList();
+        this.motivos = motivos != null ? new ArrayList<>(motivos) : new ArrayList<>();
     }
 
     /**
@@ -41,4 +41,3 @@ public class SolicitudRechazadaException extends RuntimeException {
         return Collections.unmodifiableList(motivos);
     }
 }
-
